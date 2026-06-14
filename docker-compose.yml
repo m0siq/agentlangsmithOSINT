@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  cybersec-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cybersec-intelligence-agent
+    ports:
+      - "8000:8000"
+    environment:
+      # LangSmith (obligatorio para trazas)
+      - LANGSMITH_TRACING=${LANGSMITH_TRACING:-true}
+      - LANGSMITH_API_KEY=${LANGSMITH_API_KEY}
+      - LANGSMITH_PROJECT=${LANGSMITH_PROJECT:-cybersec-intelligence-agent}
+      
+      # OpenAI (obligatorio)
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      
+      # APIs opcionales
+      - VIRUSTOTAL_API_KEY=${VIRUSTOTAL_API_KEY:-}
+      - ABUSEIPDB_API_KEY=${ABUSEIPDB_API_KEY:-}
+      
+      # Servidor
+      - PORT=8000
+      - HOST=0.0.0.0
+    
+    volumes:
+      # Montar para desarrollo (hot reload)
+      - .:/app
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    labels:
+      - "com.cybersec.agent=true"
+      - "com.cybersec.version=1.0.0"
+
+networks:
+  default:
+    name: cybersec-network
